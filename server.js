@@ -60,6 +60,17 @@ let serverDB = {
       visit_count: 2,
       _changedAt: Date.now(),
     },
+    wo_5: {
+      id: "wo_5",
+      location_name: "Esseadfasda",
+      work_order_number: "WO-1005",
+      category_name: "Check fire",
+      client_name: "Maccys DS",
+      description: "Test and reset",
+      action_count: 5,
+      visit_count: 2,
+      _changedAt: Date.now(),
+    },
   },
 };
 
@@ -80,20 +91,19 @@ app.post("/sync/pull", (req, res) => {
   };
 
   for (const id in serverDB.work_orders) {
-    const wo = serverDB.work_orders[id];
+    const { _changedAt, ...record } = serverDB.work_orders[id]; // splits off _changedAt
 
-    // On first pull (lastPulledAt === 0), treat everything as created
     if (lastPulledAt === 0) {
-      changes.work_orders.created.push(wo);
-    } else if (wo._changedAt > lastPulledAt) {
-      // On subsequent pulls, only return what changed
-      changes.work_orders.updated.push(wo);
+      changes.work_orders.created.push(record); // clean record, no _changedAt ✅
+    } else if (_changedAt > lastPulledAt) {
+      changes.work_orders.updated.push(record); // clean record, no _changedAt ✅
     }
   }
 
   console.log(JSON.stringify(lastPulledAt).substring(1640, 1660));
 
   console.log("pull req completed");
+  console.log(serverDB);
 
   res.json({
     changes,
@@ -112,16 +122,18 @@ app.post("/sync/push", (req, res) => {
 
   // Created records
   (workOrderChanges.created || []).forEach((item) => {
+    const { _status, _changed, ...record } = item;
     serverDB.work_orders[item.id] = {
-      ...item,
+      ...record,
       _changedAt: Date.now(),
     };
   });
 
   // Updated records
   (workOrderChanges.updated || []).forEach((item) => {
+    const { _status, _changed, ...record } = item;
     serverDB.work_orders[item.id] = {
-      ...item,
+      ...record,
       _changedAt: Date.now(),
     };
   });
@@ -139,6 +151,6 @@ app.post("/sync/push", (req, res) => {
 
 app.listen(3000, () => {
   console.log(
-    "🚀 Watermelon test sync server running on http://localhost:3000"
+    "🚀 Watermelon test sync server running on http://localhost:3000",
   );
 });
